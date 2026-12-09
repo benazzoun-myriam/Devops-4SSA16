@@ -41,7 +41,18 @@ pipeline {
                         TARGET_IMAGE="\$DOCKER_USER/${IMAGE_NAME}:${IMAGE_TAG}"
                         docker tag ${IMAGE_NAME}:${IMAGE_TAG} "\$TARGET_IMAGE"
                         echo "\$DOCKER_PASS" | docker login ${DOCKER_REGISTRY} -u "\$DOCKER_USER" --password-stdin
-                        docker push "\$TARGET_IMAGE"
+
+                        ATTEMPT=1
+                        MAX_ATTEMPTS=3
+                        until docker push "\$TARGET_IMAGE"; do
+                            if [ "\$ATTEMPT" -ge "\$MAX_ATTEMPTS" ]; then
+                                echo "Docker push failed after \$MAX_ATTEMPTS attempts"
+                                exit 1
+                            fi
+                            echo "Docker push attempt \$ATTEMPT failed, retrying in 10s..."
+                            ATTEMPT=\$((ATTEMPT + 1))
+                            sleep 10
+                        done
                     """
                 }
             }
